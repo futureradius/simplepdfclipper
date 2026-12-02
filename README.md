@@ -133,6 +133,7 @@ are those of [`CONTEXT.md`](CONTEXT.md). Tests sit next to the code they test
 | --- | --- |
 | `src/main.ts` | The app's state (Plan, Regions, mode) and the wiring between the parts below |
 | `src/ui/` | The parts of the screen: viewer, minimap, sidebar panels, export buttons, keyboard, … |
+| `src/styles.css` | How it all looks (colours, layout, buttons); `index.html` holds the page itself |
 | `src/clip/` | The Clip in mm: Regions and their Layout, the Tile grid. Pure maths, no PDF |
 | `src/engine/` | Everything that talks to MuPDF; runs in a Web Worker where it can (ADR 0010) |
 | `src/export/` | What both exports share: geometry, cutting paths at the Clip edge, image crop |
