@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compactStrokes } from "./strokes";
-import { Op, type StrokeStyle } from "./ir";
+import { Op, type StrokeStyle } from "../ir";
 import { encodePath } from "./pathdata";
 
 const style = (over: Partial<StrokeStyle> = {}): StrokeStyle => ({

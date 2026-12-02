@@ -2,8 +2,8 @@
 // stored or imported settings, comparing them, unique names, and the JSON file
 // format used to pass Presets between colleagues.
 
-import type { MergeMode } from "../export/index";
-import { DEFAULT_TILE_SETTINGS, type AxisSetting, type TileSettings } from "../export/tilegrid";
+import type { MergeMode } from "../export/svg/merge";
+import { DEFAULT_TILE_SETTINGS, type AxisSetting, type TileSettings } from "../clip/tilegrid";
 
 export interface SvgOptions {
   textAsPaths: boolean;

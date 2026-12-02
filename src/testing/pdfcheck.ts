@@ -1,7 +1,7 @@
 // Helpers for export tests: render a page region, compare pictures, list path points.
 
 import * as mupdf from "mupdf";
-import { tokenize } from "../export/contentstream";
+import { tokenize } from "../export/pdf/contentstream";
 import { concat, IDENTITY, type Matrix, type Rect } from "../export/geometry";
 
 const PT = 72 / 25.4;

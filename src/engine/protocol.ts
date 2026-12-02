@@ -1,8 +1,9 @@
 // Messages between the UI and the engine (worker or in-thread fallback).
 
-import type { ClipShape, MergeMode } from "../export/index";
-import type { Tile } from "../export/tilegrid";
-import type { TiledJob } from "../export/tiledpdf";
+import type { ClipShape } from "../clip/regions";
+import type { MergeMode } from "../export/svg/merge";
+import type { Tile } from "../clip/tilegrid";
+import type { TiledJob } from "../export/pdf/tiled";
 
 export type PageBoxName = "MediaBox" | "CropBox" | "BleedBox" | "TrimBox" | "ArtBox";
 

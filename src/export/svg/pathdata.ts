@@ -1,7 +1,7 @@
 // Compact SVG path encoding (ADR 0011) and a parser for MuPDF's glyph paths.
 
-import { Op, type PathData } from "./ir";
-import { apply, type Matrix } from "./geometry";
+import { Op, type PathData } from "../ir";
+import { apply, type Matrix } from "../geometry";
 
 /**
  * Encodes path data as compact SVG path syntax:

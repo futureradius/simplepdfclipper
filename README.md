@@ -123,6 +123,23 @@ npm run test:e2e   # opens dist/index.html via file:// in Edge (Playwright)
 
 `samples/` and `test/` are git-ignored: never commit real Plans or clips from them.
 
+### Where the code is
+
+Each file starts with a short note on what it does; the words (Plan, Clip, Region, Tile…)
+are those of [`CONTEXT.md`](CONTEXT.md). Tests sit next to the code they test
+(`*.test.ts`); the end-to-end tests that click through the app are in `e2e/`.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/main.ts` | The app's state (Plan, Regions, mode) and the wiring between the parts below |
+| `src/ui/` | The parts of the screen: viewer, minimap, sidebar panels, export buttons, keyboard, … |
+| `src/clip/` | The Clip in mm: Regions and their Layout, the Tile grid. Pure maths, no PDF |
+| `src/engine/` | Everything that talks to MuPDF; runs in a Web Worker where it can (ADR 0010) |
+| `src/export/` | What both exports share: geometry, cutting paths at the Clip edge, image crop |
+| `src/export/svg/` | The SVG export: read the Plan, merge, write a compact SVG (ADR 0011) |
+| `src/export/pdf/` | The PDF export: remove everything outside the Clip, stitch Regions, Tiles (ADR 0005) |
+| `docs/adr/` | Why things are the way they are: one decision per file |
+
 ## License
 
 AGPL-3.0-or-later, because it bundles [MuPDF.js](https://mupdf.readthedocs.io/)

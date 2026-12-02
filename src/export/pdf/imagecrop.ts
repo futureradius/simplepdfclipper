@@ -6,8 +6,8 @@
 
 import type * as MuPDF from "mupdf";
 import { tokenize } from "./contentstream";
-import { concat, IDENTITY, type Matrix, type Rect } from "./geometry";
-import { cropPixmap, visiblePixels, type PixelWindow } from "./imagecrop";
+import { concat, IDENTITY, type Matrix, type Rect } from "../geometry";
+import { cropPixmap, visiblePixels, type PixelWindow } from "../imagecrop";
 
 /** PDF image space has row 0 at the top (v = 1); `visiblePixels` wants it at v = 0. */
 const FLIP: Matrix = [1, 0, 0, -1, 0, 1];

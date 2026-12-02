@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { TiledPdfExport } from "./tiledpdf";
-import { winAnsiHex } from "./pdf";
-import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid, type TileSettings } from "./tilegrid";
-import type { ClipMm } from "./collect";
+import { TiledPdfExport } from "./tiled";
+import { winAnsiHex } from "./export";
+import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid, type TileSettings } from "../../clip/tilegrid";
+import type { ClipMm } from "../../clip/regions";
 
 const PLAN = "samples/test-plan.pdf";
 const PT_TO_MM = 25.4 / 72;

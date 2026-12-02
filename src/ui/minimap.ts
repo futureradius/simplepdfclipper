@@ -4,7 +4,7 @@
 // view; no editing here. In "Anordnen" it shows what the view shows: the Clip with each
 // Region's content at its place (ADR 0016).
 
-import { clipBounds, placed, type Region } from "../export/regions";
+import { clipBounds, placed, type Region } from "../clip/regions";
 import type { Point } from "./clipdrag";
 import type { ViewRect } from "./viewer";
 

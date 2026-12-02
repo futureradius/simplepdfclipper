@@ -5,8 +5,8 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import * as mupdf from "mupdf";
 import * as core from "./core";
-import { exportPdf } from "../export/pdf";
-import { TiledPdfExport } from "../export/tiledpdf";
+import { exportPdf } from "../export/pdf/export";
+import { TiledPdfExport } from "../export/pdf/tiled";
 import { makeMultiPageDocument, MULTIPAGE_PAGES } from "../testing/multipage";
 import { exportBase, sourceLabel, thumbSize } from "../ui/pagepicker";
 

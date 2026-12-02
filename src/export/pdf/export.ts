@@ -10,12 +10,12 @@
 // inside a Margin, clipped to its own area, with cut marks and a label in the Margin.
 
 import type * as MuPDF from "mupdf";
-import type { ClipMm } from "./collect";
+import type { ClipMm } from "../../clip/regions";
 import { pdfNumber } from "./contentstream";
-import { concat, type Matrix } from "./geometry";
-import { removeGlyphsOutside } from "./pdfglyphs";
-import { cropPageImages, jpegImageSizes } from "./pdfimagecrop";
-import { cutPagePaths } from "./pdfpathcut";
+import { concat, type Matrix } from "../geometry";
+import { removeGlyphsOutside } from "./glyphs";
+import { cropPageImages, jpegImageSizes } from "./imagecrop";
+import { cutPagePaths } from "./pathcut";
 
 const MM_TO_PT = 72 / 25.4;
 /** PDF page size limit per side in units (at UserUnit 1: 200 in = 5,080 mm). */

@@ -4,10 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
-import { exportPdf } from "./pdf";
-import { exportSvg } from "./index";
-import { TiledPdfExport } from "./tiledpdf";
-import type { ClipMm } from "./collect";
+import { exportPdf } from "./pdf/export";
+import { exportSvg } from "./svg/export";
+import { TiledPdfExport } from "./pdf/tiled";
+import type { ClipMm } from "../clip/regions";
 import { diffShare, outside, pathPoints, render } from "../testing/pdfcheck";
 import { UNITS_PER_MM } from "./ir";
 

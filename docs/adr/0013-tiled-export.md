@@ -89,7 +89,7 @@ rectangle edge (ADR 0005, #15, #35). So the Tiled Export also writes SVG:
 - **UI wording:** "In Kacheln aufteilen" (was "Auf Blätter aufteilen (Kacheln)"); the
   summary counts "Kacheln".
 
-Implementation: `tileRegions` (`src/export/index.ts`) turns a Tile into the Regions that
+Implementation: `tileRegions` (`src/export/svg/export.ts`) turns a Tile into the Regions that
 fall inside it, cut to it and placed in it, so a Tile is exported like a stitched Clip;
 `exportSvgTiles` collects a batch of Tiles in one shared pass (`collectAll`). A pass
 costs about the same however many Tiles it serves (Test Plan: ~2.5 s for a 2 m Clip,
@@ -108,8 +108,8 @@ of 50), with progress and "Abbrechen" between calls. Two fixes made this possibl
 
 ## Implementation (2026-11-10)
 
-- `src/export/tilegrid.ts`: the Tile grid (pure geometry, unit-tested).
-  `src/export/tiledpdf.ts`: two stages, so the big Plan is redacted only once: the
+- `src/clip/tilegrid.ts`: the Tile grid (pure geometry, unit-tested).
+  `src/export/pdf/tiled.ts`: two stages, so the big Plan is redacted only once: the
   Clip is exported as usual, then every Tile is cut out of that Clip PDF with the same
   `exportPdf` (removal per Tile), placed on its Sheet. One engine call per Tile, so the
   UI shows progress and can cancel. Test Plan, Clip 1188.9 × 600 mm on A4: 21 Tiles in

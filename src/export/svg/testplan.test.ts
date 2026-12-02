@@ -4,7 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { exportSvg, type ClipMm, type MergeMode } from "./index";
+import { exportSvg } from "./export";
+import type { ClipMm } from "../../clip/regions";
+import type { MergeMode } from "./merge";
 
 const PLAN = "samples/test-plan.pdf";
 const have = existsSync(PLAN);

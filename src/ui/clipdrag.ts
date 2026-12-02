@@ -1,7 +1,7 @@
 // Mouse interaction for the Clip rectangle: draw, move, and resize by edges/corners.
 // Pure functions in mm, so they are easy to test.
 
-import type { ClipMm } from "../export/index";
+import type { ClipMm } from "../clip/regions";
 
 export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw" | "move" | "new";
 

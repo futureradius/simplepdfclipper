@@ -23,13 +23,13 @@ import type {
   TileResult,
   TilesBeginRequest,
 } from "./protocol";
-import { TiledPdfExport } from "../export/tiledpdf";
-import type { Tile } from "../export/tilegrid";
-import { exportClipPdf as runPdfExport } from "../export/stitchpdf";
+import { TiledPdfExport } from "../export/pdf/tiled";
+import type { Tile } from "../clip/tilegrid";
+import { exportClipPdf as runPdfExport } from "../export/pdf/stitch";
 import type { SnapIndex } from "../ui/snap";
 import { extractSnapTargets } from "./snaptargets";
 import type { Matrix } from "../export/geometry";
-import { exportSvg as runSvgExport, exportSvgTiles as runSvgTiles } from "../export/index";
+import { exportSvg as runSvgExport, exportSvgTiles as runSvgTiles } from "../export/svg/export";
 
 interface OpenDocument {
   doc: MuPDF.Document;

@@ -17,7 +17,7 @@ import {
   union,
   type Matrix,
   type Rect,
-} from "./geometry";
+} from "../geometry";
 import { fontStyleFor } from "./fonts";
 import { GlyphOutlines } from "./glyphs";
 import {
@@ -30,18 +30,12 @@ import {
   type PathData,
   type PatternDef,
   type StrokeStyle,
-} from "./ir";
-import { encodeVisibleImage } from "./imagecrop";
+} from "../ir";
+import { encodeVisibleImage } from "../imagecrop";
 import { encodePath } from "./pathdata";
-import { clipFill, cutStroke, fromPathData, rectHalfPlanes, toPathData, type HalfPlane, type LineCap } from "./pathcut";
-import { GlyphBoxes } from "./glyphbox";
-
-export interface ClipMm {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import { clipFill, cutStroke, fromPathData, rectHalfPlanes, toPathData, type HalfPlane, type LineCap } from "../pathcut";
+import { GlyphBoxes } from "../glyphbox";
+import type { ClipMm } from "../../clip/regions";
 
 export interface CollectOptions {
   clip: ClipMm;

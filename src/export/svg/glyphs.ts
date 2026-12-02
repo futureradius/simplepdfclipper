@@ -3,8 +3,8 @@
 // render one glyph at a time through it and cache the parsed outline.
 
 import type * as MuPDF from "mupdf";
-import type { Matrix } from "./geometry";
-import type { PathData } from "./ir";
+import type { Matrix } from "../geometry";
+import type { PathData } from "../ir";
 import { parseGlyphPath } from "./pathdata";
 
 export class GlyphOutlines {

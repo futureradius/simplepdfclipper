@@ -7,10 +7,10 @@
 // Tiles are produced one call at a time so the UI can show progress and cancel.
 
 import type * as MuPDF from "mupdf";
-import { exportPdf } from "./pdf";
-import { asRegions, clipSize, type ClipShape } from "./regions";
-import { describeRegions, exportClipPdf } from "./stitchpdf";
-import { rowName, type Tile } from "./tilegrid";
+import { exportPdf } from "./export";
+import { asRegions, clipSize, type ClipShape } from "../../clip/regions";
+import { describeRegions, exportClipPdf } from "./stitch";
+import { rowName, type Tile } from "../../clip/tilegrid";
 
 export interface TiledJob {
   /** The Clip: a rectangle, or Regions with their Layout (stitched first, ADR 0016). */
@@ -37,7 +37,7 @@ export function tileLabel(t: Tile, job: Pick<TiledJob, "rows" | "columns" | "sou
 export class TiledPdfExport {
   private readonly clipBytes: Uint8Array;
   private readonly book: MuPDF.PDFDocument | undefined;
-  /** Content streams not cut at the edge since the last takeUncut() (pdf.ts). */
+  /** Content streams not cut at the edge since the last takeUncut() (export.ts). */
   private uncut = 0;
 
   constructor(

@@ -11,8 +11,8 @@
 
 import type * as MuPDF from "mupdf";
 import { pdfNumber as f, tokenize } from "./contentstream";
-import { apply, concat, IDENTITY, invert, type Matrix, type Rect } from "./geometry";
-import { clipFill, cutStroke, isInside, rectHalfPlanes, type LineCap, type Pt, type StrokePaint, type SubPath } from "./pathcut";
+import { apply, concat, IDENTITY, invert, type Matrix, type Rect } from "../geometry";
+import { clipFill, cutStroke, isInside, rectHalfPlanes, type LineCap, type Pt, type StrokePaint, type SubPath } from "../pathcut";
 
 const MAX_DEPTH = 16;
 const CONSTRUCT = new Set(["m", "l", "c", "v", "y", "h", "re"]);

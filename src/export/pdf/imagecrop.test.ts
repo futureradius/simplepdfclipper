@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
-import { exportPdf } from "./pdf";
+import { exportPdf } from "./export";
 import { tokenize } from "./contentstream";
 
 const PT = 72 / 25.4;
