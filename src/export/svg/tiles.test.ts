@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
-import { exportSvg, exportSvgTiles, tileRegions, type SvgExport } from "./index";
-import { clipSize, single, type Region } from "./regions";
-import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid } from "./tilegrid";
+import { exportSvg, exportSvgTiles, tileRegions, type SvgExport } from "./export";
+import { clipSize, single, type Region } from "../../clip/regions";
+import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid } from "../../clip/tilegrid";
 
 const PT = 72 / 25.4;
 const PAGE_H = 150 * PT;

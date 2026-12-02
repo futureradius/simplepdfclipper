@@ -1,6 +1,6 @@
 // Mapping PDF font names to SVG font-family lists (ADR 0006).
 
-import type { FontStyle } from "./ir";
+import type { FontStyle } from "../ir";
 
 /** Facts about a PDF font that the mapping needs (subset of MuPDF's Font). */
 export interface FontFacts {

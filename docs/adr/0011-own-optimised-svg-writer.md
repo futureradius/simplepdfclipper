@@ -13,7 +13,7 @@ Element count likely drives lag in the whiteboard tool more than bytes.
 
 simplepdfclipper writes SVG itself (`src/export/`): a custom MuPDF.js `Device`
 collects the fill/stroke/text/image calls inside the Clip (`collect.ts`), they are
-merged (`merge.ts`) and serialised (`svg.ts`):
+merged (`svg/merge.ts`) and serialised (`svg/writer.ts`):
 
 - Coordinates are integers in a viewBox of 0.01 mm units: fixed 0.01 mm precision
   with no decimal points.
@@ -23,7 +23,7 @@ merged (`merge.ts`) and serialised (`svg.ts`):
   `<g>` around text of the same style. Attributes work in every SVG renderer, and
   after merging there are so few paths that classes would not save anything.
 - Paths with identical style are merged into one `<path>` with many subpaths.
-- **Stroke compaction** (`strokes.ts`): within a merged stroke group (opaque, not
+- **Stroke compaction** (`svg/strokes.ts`): within a merged stroke group (opaque, not
   dashed), axis-parallel pieces on the same line that touch or overlap are joined
   into one line, and duplicate edges vanish. Exporters draw grid lines row by row and
   cells as separate rectangles, so this removes most of the line data. Rectangles
@@ -123,7 +123,7 @@ below): 10.8 MB, gzip 1.9 MB. Lines 43 %, filled paths 25 %, images 11 % (22 ima
 
 Changes:
 
-- **Pattern deduplication** (`dedupePatterns` in `svg.ts`): the schedule has one PDF
+- **Pattern deduplication** (`dedupePatterns` in `svg/writer.ts`): the schedule has one PDF
   pattern per hatched area, mostly the same tile with a different origin. Tile
   content is compared in pattern space (independent of the matrix); repeated content
   becomes `<pattern xlink:href="#first">` with its own `patternTransform`, and

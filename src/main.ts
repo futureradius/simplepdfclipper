@@ -1,10 +1,11 @@
+// The app: its state (the Plan, the Clip's Regions, step 2's mode) and the wiring that
+// keeps the parts of the screen (src/ui/) and the engine (src/engine/) in step with it.
+
 import { startEngine } from "./engine/client";
 import type { PlanInfo } from "./engine/protocol";
-import type { ClipMm } from "./export/index";
-import { chooseFolder, chooseSaveTarget, download, writeToFolder, type DirectoryHandle } from "./ui/save";
-import { rowName, tiles, type TileGrid } from "./export/tilegrid";
+import type { ClipMm } from "./clip/regions";
+import { rowName, type TileGrid } from "./clip/tilegrid";
 import { TilesPanel } from "./ui/tilespanel";
-import { zip, type ZipEntry } from "./ui/zip";
 import { loadClipPresets, loadExportSettings, loadStoredRegions, storeClipPresets, storeRegions } from "./ui/storage";
 import {
   CLIP_PRESET_NAMES,
@@ -34,24 +35,21 @@ import {
   single,
   suggestLayout,
   type Region,
-} from "./export/regions";
+} from "./clip/regions";
 import { Minimap } from "./ui/minimap";
 import { BUSY_TIMING, BusyWindow } from "./ui/busy";
-import { exportBase, PagePicker, sourceLabel, type PageSize } from "./ui/pagepicker";
+import { PagePicker, type PageSize } from "./ui/pagepicker";
 import { setUpPanelResize, setUpStepFolding } from "./ui/sidebar";
 import { snapClip, type SnapIndex } from "./ui/snap";
 import { Viewer, type GuideLine, type ViewMode, type ViewRect } from "./ui/viewer";
+import { $, de } from "./ui/dom";
+import { RegionList } from "./ui/regionlist";
+import { setUpKeyboard } from "./ui/keyboard";
+import { setUpFileOpening } from "./ui/openfile";
+import { Exports } from "./ui/exports";
 
 const PT_TO_MM = 25.4 / 72;
-const MB = 1_000_000;
-/** Typical whiteboard tools: above this, boards get sluggish (ADR 0009). */
-const WHITEBOARD_RECOMMENDED = 2 * MB;
-/** Typical whiteboard tools reject files above this. */
-const WHITEBOARD_LIMIT = 45 * MB;
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (v: number) => v.toFixed(1);
-const de = (v: number, digits = 1) => v.toLocaleString("de-DE", { maximumFractionDigits: digits });
 
 $("version").textContent = `Version ${__APP_VERSION__} vom ${__BUILD_DATE__.split("-").reverse().join(".")}`;
 
@@ -240,93 +238,21 @@ function setRegions(next: Region[], sel: number | undefined, from: "fields" | "o
   updateButtons();
 }
 
-/** The list "Bereich 1, 2, …" with a remove button each, and the Clip's size. */
+const regionList = new RegionList($("regions"), {
+  select: (i) => setRegions(regions, i),
+  remove: (i) => removeAt(i),
+  reorder: (from, to) => (to === from ? setRegions(regions, selected) : setRegions(reorderRegion(regions, from, to), to)),
+});
+
+/** The list "Bereich 1, 2, …" and the Clip's size. */
 function showRegionList(): void {
-  const list = $("regions");
-  // Same number of Regions: only the selection changes. Rebuilding would swallow a click
-  // whose mousedown made a field fire "change" (which shows the Regions again).
-  if (list.children.length === regions.length) {
-    [...list.children].forEach((li, i) => li.classList.toggle("selected", i === selected));
-  } else {
-    list.replaceChildren(...regions.map((_, i) => regionItem(i)));
-  }
-  list.hidden = regions.length === 0;
+  regionList.show(regions.length, selected);
   $("no-region").hidden = regions.length > 0;
   const size = clipSize(regions);
   $("clip-size").textContent =
     regions.length === 0 ? "" : `Ausschnitt: ${de(size.width)} × ${de(size.height)} mm${regions.length > 1 ? ` aus ${regions.length} Bereichen` : ""}`;
   $("relayout").hidden = regions.length < 2;
   $("modes").hidden = regions.length < 2;
-}
-
-/** "Bereich n" in the list: click selects, drag renumbers, × removes. */
-function regionItem(i: number): HTMLLIElement {
-  const li = document.createElement("li");
-  li.classList.toggle("selected", i === selected);
-  const pick = document.createElement("button");
-  pick.className = "pick";
-  pick.textContent = `Bereich ${i + 1}`;
-  pick.title = "Klicken: wählen · Ziehen: Reihenfolge ändern";
-  pick.addEventListener("click", () => {
-    if (!listDragged) setRegions(regions, i);
-  });
-  pick.addEventListener("pointerdown", (e) => dragInList(e, i, li));
-  const remove = document.createElement("button");
-  remove.className = "remove";
-  remove.textContent = "×";
-  remove.title = `Bereich ${i + 1} entfernen`;
-  remove.setAttribute("aria-label", `Bereich ${i + 1} entfernen`);
-  remove.addEventListener("click", () => removeAt(i));
-  li.append(pick, remove);
-  return li;
-}
-
-/** True right after a drag in the list, so the click that ends it does not select. */
-let listDragged = false;
-
-/**
- * Drags "Bereich n" in the list with the left button to give it another number
- * (ADR 0016): the item moves among the others as the pointer passes their middles, and
- * on release the Regions are renumbered. Plan and Layout stay. A click still selects.
- */
-function dragInList(e: PointerEvent, from: number, li: HTMLLIElement): void {
-  if (e.button !== 0) return;
-  const list = $("regions");
-  const start = { x: e.clientX, y: e.clientY };
-  let dragging = false;
-  const move = (ev: PointerEvent) => {
-    if (!dragging && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return;
-    if (!dragging) {
-      dragging = true;
-      li.classList.add("dragging");
-      list.classList.add("reordering");
-    }
-    // Before the first item the pointer is above (an earlier row) or left of the middle of (same row).
-    const others = [...list.children].filter((c) => c !== li) as HTMLElement[];
-    const next = others.find((c) => {
-      const b = c.getBoundingClientRect();
-      return ev.clientY < b.top || (ev.clientY <= b.bottom && ev.clientX < b.left + b.width / 2);
-    });
-    if (next) {
-      if (li.nextElementSibling !== next) list.insertBefore(li, next);
-    } else if (list.lastElementChild !== li) list.append(li);
-  };
-  const end = (ev: PointerEvent) => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", end);
-    window.removeEventListener("pointercancel", end);
-    if (!dragging) return;
-    listDragged = true;
-    setTimeout(() => (listDragged = false), 0);
-    const to = [...list.children].indexOf(li);
-    list.replaceChildren(); // the items were moved: build them anew
-    if (ev.type === "pointercancel" || to === from) return setRegions(regions, selected);
-    setRegions(reorderRegion(regions, from, to), to);
-  };
-  // On the window: the item is moved in the DOM while dragged, which would end a pointer capture.
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", end);
-  window.addEventListener("pointercancel", end);
 }
 
 /** Switches step 2 between "Bereiche wählen" and "Anordnen" (ADR 0016). */
@@ -505,82 +431,34 @@ $("zoom-clip").addEventListener("click", () => viewer.fitClip());
 $("zoom-width").addEventListener("click", showPlanWidth);
 
 // ---- Keyboard ----------------------------------------------------------------
-window.addEventListener("keydown", (e) => {
-  if (!plan || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey) return;
-  const t = e.target as HTMLElement;
-  if (t.closest("input, textarea, select")) return; // typing in a field
-  const step = e.shiftKey ? 1 : 0.1;
-  const move = (dx: number, dy: number) => {
-    if (selected === undefined) return;
-    const r = regions[selected]!;
-    if (mode === "plan") setRegions(setRect(regions, selected, clampRect({ ...rectOf(r), x: r.x + dx, y: r.y + dy })), selected);
-    else {
-      arrangeTo(selected, { x: r.at.x + dx, y: r.at.y + dy }, {});
-      normaliseNow();
-    }
-  };
-  switch (e.key) {
-    case " ":
-      viewer.setSpace(true); // Space + left drag pans (touchpads, ADR 0012)
-      break;
-    case "Delete":
-      // In "Anordnen" Regions are only moved (ADR 0016).
-      if (selected !== undefined && mode === "plan") removeAt(selected);
-      break;
-    case "b":
-    case "B":
-      setMode("plan");
-      break;
-    case "a":
-    case "A":
-      if (regions.length < 2) return;
-      setMode("arrange");
-      break;
-    case "+":
-    case "=":
-      viewer.zoomBy(1.5);
-      break;
-    case "-":
-      viewer.zoomBy(1 / 1.5);
-      break;
-    case "1":
-      viewer.fitPlan();
-      break;
-    case "2":
-      showPlanWidth();
-      break;
-    case "3":
-      viewer.zoomTo100();
-      break;
-    case "f":
-    case "F":
-      viewer.fitClip();
-      break;
-    case "ArrowLeft":
-      move(-step, 0);
-      break;
-    case "ArrowRight":
-      move(step, 0);
-      break;
-    case "ArrowUp":
-      move(0, -step);
-      break;
-    case "ArrowDown":
-      move(0, step);
-      break;
-    default:
-      return;
+/** Moves the selected Region by (dx, dy) mm: on the Plan, or in the Clip in "Anordnen". */
+function nudge(dx: number, dy: number): void {
+  if (selected === undefined) return;
+  const r = regions[selected]!;
+  if (mode === "plan") setRegions(setRect(regions, selected, clampRect({ ...rectOf(r), x: r.x + dx, y: r.y + dy })), selected);
+  else {
+    arrangeTo(selected, { x: r.at.x + dx, y: r.at.y + dy }, {});
+    normaliseNow();
   }
-  e.preventDefault();
-});
+}
 
-window.addEventListener("keyup", (e) => {
-  if (e.key !== " ") return;
-  viewer.setSpace(false);
-  // A focused button would otherwise be pressed by the Space used for panning.
-  if (!(e.target as HTMLElement).closest("input, textarea, select")) e.preventDefault();
+setUpKeyboard({
+  enabled: () => !!plan,
+  space: (down) => viewer.setSpace(down),
+  move: nudge,
+  remove() {
+    // In "Anordnen" Regions are only moved (ADR 0016).
+    if (selected !== undefined && mode === "plan") removeAt(selected);
+  },
+  planMode: () => setMode("plan"),
+  arrangeMode: () => (regions.length < 2 ? false : setMode("arrange")),
+  zoomIn: () => viewer.zoomBy(1.5),
+  zoomOut: () => viewer.zoomBy(1 / 1.5),
+  fitPlan: () => viewer.fitPlan(),
+  fitWidth: showPlanWidth,
+  zoom100: () => viewer.zoomTo100(),
+  fitClip: () => viewer.fitClip(),
 });
-window.addEventListener("blur", () => viewer.setSpace(false));
 
 // ---- Open a Plan -----------------------------------------------------------
 function showDetails(info: PlanInfo): void {
@@ -615,7 +493,7 @@ function updatePager(): void {
   if (!plan || !multi) return;
   $("page-no").textContent = String(plan.page + 1);
   $("page-count").textContent = String(plan.pages.length);
-  const off = loading || busy;
+  const off = loading || exporter.busy;
   $<HTMLButtonElement>("page-prev").disabled = off || plan.page === 0;
   $<HTMLButtonElement>("page-next").disabled = off || plan.page === plan.pages.length - 1;
   $<HTMLButtonElement>("page-pick").disabled = off;
@@ -642,10 +520,7 @@ async function showPage(doc: { name: string; fileName: string; pages: PageSize[]
     $("start").hidden = true;
     $("workspace").hidden = false;
     $("plan-name").textContent = doc.fileName;
-    if (!sameFile) {
-      $("export-status").replaceChildren();
-      $("result-img").hidden = true;
-    }
+    if (!sameFile) exporter.clear();
     viewer.setPlan(plan.widthMm, plan.heightMm, bitmap);
     minimap.setPlan(plan.widthMm, plan.heightMm, bitmap);
     if (mode !== "plan") {
@@ -736,7 +611,7 @@ async function openFile(file: File): Promise<void> {
 }
 
 async function pickPage(): Promise<void> {
-  if (!plan || picker.isOpen || loading || busy) return;
+  if (!plan || picker.isOpen || loading || exporter.busy) return;
   const index = await picker.pick(plan.pages, plan.fileName, plan.page);
   if (index !== undefined && plan && index !== plan.page) await showPage(plan, index);
 }
@@ -745,43 +620,37 @@ $("page-pick").addEventListener("click", () => void pickPage());
 $("page-prev").addEventListener("click", () => plan && plan.page > 0 && void showPage(plan, plan.page - 1));
 $("page-next").addEventListener("click", () => plan && plan.page < plan.pages.length - 1 && void showPage(plan, plan.page + 1));
 
-const input = $<HTMLInputElement>("file");
-input.disabled = false;
-$<HTMLButtonElement>("choose").disabled = false;
-$("choose").addEventListener("click", () => input.click());
-$("open-other").addEventListener("click", () => input.click());
-input.addEventListener("change", () => {
-  const file = input.files?.[0];
-  if (file) void openFile(file);
-  input.value = ""; // allow re-opening the same file
+setUpFileOpening({
+  input: $<HTMLInputElement>("file"),
+  buttons: [$<HTMLButtonElement>("choose"), $<HTMLButtonElement>("open-other")],
+  open: (file) => void openFile(file),
+  canDrop: () => !busyWindow.active, // blocked while busy
+  notPdf() {
+    if (!plan) $("start-error").textContent = "Bitte eine PDF-Datei ablegen.";
+  },
 });
 
-// Drag & drop a PDF anywhere onto the window.
-let dragDepth = 0;
-window.addEventListener("dragenter", (e) => {
-  if (!e.dataTransfer?.types.includes("Files")) return;
-  dragDepth++;
-  document.body.classList.add("dragging");
-});
-window.addEventListener("dragleave", () => {
-  if (--dragDepth <= 0) document.body.classList.remove("dragging");
-});
-window.addEventListener("dragover", (e) => e.preventDefault());
-window.addEventListener("drop", (e) => {
-  e.preventDefault();
-  dragDepth = 0;
-  document.body.classList.remove("dragging");
-  if (busyWindow.active) return; // blocked while busy
-  const file = [...(e.dataTransfer?.files ?? [])].find((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
-  if (file) void openFile(file);
-  else if (!plan) $("start-error").textContent = "Bitte eine PDF-Datei ablegen.";
-});
-
-// ---- Export ----------------------------------------------------------------
+// ---- Export (ADR 0009, 0013) ------------------------------------------------------
 const exportButton = $<HTMLButtonElement>("export-svg");
 const pdfButton = $<HTMLButtonElement>("export-pdf");
-const status = $("export-status");
-let busy = false;
+const exporter = new Exports(
+  { svg: exportButton, pdf: pdfButton, status: $("export-status"), result: $<HTMLImageElement>("result-img") },
+  engine,
+  busyWindow,
+  () => {
+    const tiling = tilesPanel.settings.enabled;
+    const grid = currentGrid();
+    if (!plan || (tiling && !grid)) return undefined;
+    const { mergeMode, textAsPaths } = presets.current().svg;
+    return {
+      plan,
+      regions,
+      svg: { mergeMode, textAsPaths },
+      tiling: grid && tiling ? { grid, oneFile: tilesPanel.settings.output === "multipage" } : undefined,
+    };
+  },
+  () => updateButtons(),
+);
 
 /** Both formats export Tiles while tiling (ADR 0013); nothing runs twice at once. */
 function updateButtons(): void {
@@ -789,8 +658,8 @@ function updateButtons(): void {
   // The last Region can be removed: then there is nothing to export (ADR 0016).
   const none = regions.length === 0;
   const noGrid = tiling && !currentGrid();
-  exportButton.disabled = busy || loading || noGrid || none;
-  pdfButton.disabled = busy || loading || noGrid || none;
+  exportButton.disabled = exporter.busy || loading || noGrid || none;
+  pdfButton.disabled = exporter.busy || loading || noGrid || none;
   $("export-hint").hidden = !none;
   const why = none ? "Ziehe auf dem Plan einen Bereich auf." : "";
   pdfButton.title = why;
@@ -801,335 +670,3 @@ function updateButtons(): void {
   updatePager();
 }
 updateButtons();
-
-function note(text: string, cls = ""): void {
-  const p = document.createElement("p");
-  p.textContent = text;
-  if (cls) p.className = cls;
-  status.append(p);
-}
-
-exportButton.addEventListener("click", async () => {
-  if (!plan) return;
-  if (tilesPanel.settings.enabled) return exportSvgTiles();
-  const { mergeMode, textAsPaths } = presets.current().svg;
-  // Ask where to save first: the dialog needs the click, which a long export outlasts.
-  const save = await chooseSaveTarget(`${exportBase(plan.name, plan.page, plan.pages.length)}.svg`, "SVG-Grafik", "image/svg+xml", ".svg");
-  if (!save) return; // cancelled
-  busy = true;
-  updateButtons();
-  status.replaceChildren();
-  await busyWindow.start("SVG wird berechnet…", { button: exportButton });
-  try {
-    const r = await engine.exportSvg({ clip: normaliseLayout(regions), page: plan.page, mergeMode, textAsPaths, reuseShapes: false });
-    const blob = new Blob([r.svg as BlobPart], { type: "image/svg+xml" });
-    const size = blob.size;
-    void busyWindow.end();
-
-    note(
-      `SVG: ${de(size / MB, 2)} MB · ${r.elements.toLocaleString("de-DE")} Elemente ` +
-        `(aus ${r.sourceItems.toLocaleString("de-DE")} PDF-Objekten) · ${de(r.seconds)} s`,
-    );
-    sizeWarning(size);
-    unsupportedNote(r.unsupported);
-
-    const resultImg = $<HTMLImageElement>("result-img");
-    URL.revokeObjectURL(resultImg.src);
-    resultImg.src = URL.createObjectURL(blob);
-    resultImg.hidden = false;
-
-    await save(blob);
-  } catch (e) {
-    void busyWindow.end();
-    status.textContent = `SVG-Export fehlgeschlagen: ${String(e)}`;
-  } finally {
-    busy = false;
-    updateButtons();
-  }
-});
-
-/**
- * The whiteboard's limits (ADR 0009), for the SVG or, in a Tiled Export, its largest
- * Tile (`tile`: its name, and whether it is the only one). Warns, never refuses.
- */
-function sizeWarning(size: number, tile?: { name: string; only: boolean }): void {
-  const subject = tile ? `${tile.only ? "Die Kachel" : "Die größte Kachel"} ${tile.name} ist` : "Achtung:";
-  if (size > WHITEBOARD_LIMIT) {
-    note(
-      `${subject} größer als 45 MB. Gängige Whiteboard-Programme nehmen Dateien dieser Größe nicht an. ` +
-        (tile ? "Bitte kleinere Kacheln wählen." : "Bitte den Ausschnitt verkleinern oder in Kacheln aufteilen."),
-      "severe",
-    );
-  } else if (size > WHITEBOARD_RECOMMENDED) {
-    note(`${tile ? subject : "Hinweis:"} größer als 2 MB. In Whiteboard-Programmen kann das Board dadurch träge werden.`, "warn");
-  }
-}
-
-function unsupportedNote(unsupported: Record<string, number>): void {
-  const list = Object.entries(unsupported);
-  if (list.length > 0) note("Nicht vollständig übernommen: " + list.map(([k, n]) => `${k} (${n}×)`).join(", "), "warn");
-}
-
-/** A content stream the path cut could not read (ADR 0005, #35). */
-const UNCUT_HINT =
-  "Hinweis: Ein Teil des Plans ließ sich nicht vollständig lesen. Linien, die dort über den Rand des Ausschnitts reichen, " +
-  "wurden nicht an der Kante abgeschnitten (sie sind nur verdeckt).";
-
-// PDF export (for documentation; ADR 0005)
-pdfButton.addEventListener("click", async () => {
-  if (!plan) return;
-  if (tilesPanel.settings.enabled) return exportTiles();
-  // Ask where to save first: the dialog needs the click, which a long export outlasts.
-  const save = await chooseSaveTarget(`${exportBase(plan.name, plan.page, plan.pages.length)}.pdf`, "PDF-Dokument", "application/pdf", ".pdf");
-  if (!save) return; // cancelled
-  busy = true;
-  updateButtons();
-  status.replaceChildren();
-  await busyWindow.start("PDF wird erstellt…", { button: pdfButton });
-  try {
-    const r = await engine.exportPdf({ clip: normaliseLayout(regions), page: plan.page, sourceName: sourceLabel(plan.fileName, plan.page, plan.pages.length) });
-    const blob = new Blob([r.pdf as BlobPart], { type: "application/pdf" });
-    void busyWindow.end();
-    note(`PDF: ${de(blob.size / MB, 2)} MB · ${de(r.seconds)} s`);
-    if (r.uncut > 0) note(UNCUT_HINT, "warn");
-    if (!r.normalised)
-      note(
-        "Der Ausschnitt ist länger als 5,08 m. Das PDF behält deshalb den Maßstabsfaktor (UserUnit) des Plans; " +
-          "manche Programme zeigen es dadurch verkleinert an.",
-        "warn",
-      );
-    $("result-img").hidden = true;
-    await save(blob);
-  } catch (e) {
-    void busyWindow.end();
-    status.textContent = `PDF-Export fehlgeschlagen: ${String(e)}`;
-  } finally {
-    busy = false;
-    updateButtons();
-  }
-});
-
-// Tiled Export (ADR 0013): one engine call per Tile, with progress and cancel.
-async function exportTiles(): Promise<void> {
-  const g = currentGrid();
-  if (!plan || !g) return;
-  const multipage = tilesPanel.settings.output === "multipage";
-  const list = tiles(g);
-  const base = exportBase(plan.name, plan.page, plan.pages.length);
-
-  // Ask where to save first: the dialogs need the click that started the export.
-  let folder: DirectoryHandle | undefined;
-  let writeBook: ((blob: Blob) => Promise<void>) | undefined;
-  if (multipage) {
-    const w = await chooseSaveTarget(`${base}_Kacheln.pdf`, "PDF-Dokument", "application/pdf", ".pdf");
-    if (!w) return;
-    writeBook = w;
-  } else {
-    const f = await chooseFolder();
-    if (f === null) return; // cancelled
-    folder = f; // undefined: no folder picker, the Tiles go into a ZIP download
-  }
-
-  busy = true;
-  updateButtons();
-  $("result-img").hidden = true;
-  status.replaceChildren();
-  // The engine stops between Tiles, so here (only) the window offers "Abbrechen".
-  let cancelled = false;
-  await busyWindow.start("Ausschnitt wird vorbereitet…", { button: pdfButton, cancel: () => (cancelled = true) });
-
-  const t0 = performance.now();
-  const zipped: ZipEntry[] = [];
-  let bytes = 0;
-  let done = 0;
-  let uncut = 0;
-  try {
-    await engine.tilesBegin({
-      clip: normaliseLayout(regions),
-      page: plan.page,
-      sourceName: sourceLabel(plan.fileName, plan.page, plan.pages.length),
-      date: new Date(),
-      multipage,
-      rows: g.rows.length,
-      columns: g.columns.length,
-      marginMm: g.marginMm,
-    });
-    for (const t of list) {
-      if (cancelled) break;
-      busyWindow.text(`Kachel ${done + 1} von ${list.length} (${t.name})…`);
-      busyWindow.progress(done, list.length);
-      const r = await engine.tile(t);
-      uncut += r.uncut ?? 0;
-      if (r.pdf) {
-        bytes += r.pdf.length;
-        const name = `${base}_Kachel_${t.name}.pdf`;
-        if (folder) await writeToFolder(folder, name, new Blob([r.pdf as BlobPart], { type: "application/pdf" }));
-        else zipped.push({ name, data: r.pdf });
-      }
-      done++;
-    }
-    if (cancelled) {
-      await engine.tilesAbort();
-      void busyWindow.end();
-      note(
-        folder && done > 0
-          ? `Abgebrochen. ${done} von ${list.length} Kacheln wurden in den Ordner „${folder.name}“ geschrieben.`
-          : "Abgebrochen. Es wurde nichts gespeichert.",
-        "warn",
-      );
-      return;
-    }
-    busyWindow.cancellable(false);
-    busyWindow.progress(done, list.length);
-    busyWindow.text("Wird gespeichert…");
-    const fin = await engine.tilesFinish();
-    const n = list.length.toLocaleString("de-DE");
-    const secs = `${de((performance.now() - t0) / 1000)} s`;
-    if (writeBook && fin.pdf) {
-      const blob = new Blob([fin.pdf as BlobPart], { type: "application/pdf" });
-      await writeBook(blob);
-      note(`Mehrseitige PDF mit ${n} Seiten: ${de(blob.size / MB, 2)} MB · ${secs}`);
-    } else if (folder) {
-      note(`${n} Kacheln im Ordner „${folder.name}“ gespeichert: ${de(bytes / MB, 2)} MB · ${secs}`);
-    } else {
-      download(zip(zipped), `${base}_Kacheln.zip`);
-      note(`${n} Kacheln als ZIP-Datei gespeichert (kein Ordner-Dialog verfügbar): ${de(bytes / MB, 2)} MB · ${secs}`);
-    }
-    void busyWindow.end();
-    note(
-      g.marginMm >= 2
-        ? "Zum Zusammensetzen den Rand an den Schnittmarken abschneiden."
-        : "Die Blätter ohne Rand Kante an Kante zusammensetzen.",
-      "muted",
-    );
-    if (uncut > 0) note(UNCUT_HINT, "warn");
-  } catch (e) {
-    await engine.tilesAbort().catch(() => undefined);
-    void busyWindow.end();
-    status.textContent = `Kachel-Export fehlgeschlagen: ${String(e)}`;
-  } finally {
-    busy = false;
-    updateButtons();
-  }
-}
-
-/**
- * Tiles per engine call of the SVG Tiled Export. They share one pass over the page, and
- * a pass costs about the same however many Tiles it serves (Test Plan: ~2.5 s for a
- * 2 m Clip, ~4.5 s for the whole 14 m Plan, plus ~0.03 s per Tile). 294 A4 Tiles of the
- * whole Plan: 18.8 s in one call, 20.6 s in calls of 100 (progress and "Abbrechen" about
- * every 7 s), 34.5 s in calls of 50.
- */
-const SVG_TILE_BATCH = 100;
-
-// SVG Tiled Export (ADR 0013, #46): one bare SVG per Tile for the whiteboard, empty Tiles skipped.
-async function exportSvgTiles(): Promise<void> {
-  const g = currentGrid();
-  if (!plan || !g) return;
-  const { mergeMode, textAsPaths } = presets.current().svg;
-  const oneFile = tilesPanel.settings.output === "multipage";
-  const list = tiles(g);
-  const base = exportBase(plan.name, plan.page, plan.pages.length);
-
-  // Ask where to save first: the dialogs need the click that started the export.
-  let folder: DirectoryHandle | undefined;
-  let writeZip: ((blob: Blob) => Promise<void>) | undefined;
-  if (oneFile) {
-    const w = await chooseSaveTarget(`${base}_Kacheln.zip`, "ZIP-Archiv", "application/zip", ".zip");
-    if (!w) return;
-    writeZip = w;
-  } else {
-    const f = await chooseFolder();
-    if (f === null) return; // cancelled
-    folder = f; // undefined: no folder picker, the Tiles go into a ZIP download
-  }
-
-  busy = true;
-  updateButtons();
-  $("result-img").hidden = true;
-  status.replaceChildren();
-  let cancelled = false;
-  await busyWindow.start("SVG-Kacheln werden berechnet…", { button: exportButton, cancel: () => (cancelled = true) });
-
-  const t0 = performance.now();
-  const zipped: ZipEntry[] = [];
-  const unsupported: Record<string, number> = {};
-  let largest: { name: string; size: number; elements: number } | undefined;
-  let bytes = 0;
-  let done = 0;
-  let saved = 0;
-  try {
-    const clip = normaliseLayout(regions);
-    for (let i = 0; i < list.length && !cancelled; i += SVG_TILE_BATCH) {
-      const batch = list.slice(i, i + SVG_TILE_BATCH);
-      busyWindow.text(
-        batch.length === list.length
-          ? `${list.length.toLocaleString("de-DE")} Kacheln werden berechnet…`
-          : `Kacheln ${done + 1}–${done + batch.length} von ${list.length}…`,
-      );
-      busyWindow.progress(done, list.length);
-      const r = await engine.exportSvgTiles({
-        clip,
-        page: plan.page,
-        mergeMode,
-        textAsPaths,
-        reuseShapes: false,
-        tiles: batch.map((t) => ({ x: t.x, y: t.y, width: t.width, height: t.height })),
-      });
-      for (const [k, t] of batch.entries()) {
-        const svg = r.tiles[k];
-        if (!svg) continue; // empty Tile: skipped, the names keep the grid
-        const name = `${base}_Kachel_${t.name}.svg`;
-        bytes += svg.svg.length;
-        if (!largest || svg.svg.length > largest.size) largest = { name: t.name, size: svg.svg.length, elements: svg.elements };
-        for (const [what, n] of Object.entries(svg.unsupported)) unsupported[what] = (unsupported[what] ?? 0) + n;
-        if (folder) await writeToFolder(folder, name, new Blob([svg.svg as BlobPart], { type: "image/svg+xml" }));
-        else zipped.push({ name, data: svg.svg });
-        saved++;
-      }
-      done += batch.length;
-    }
-    if (cancelled) {
-      void busyWindow.end();
-      note(
-        folder && saved > 0
-          ? `Abgebrochen. ${saved} Kacheln wurden in den Ordner „${folder.name}“ geschrieben.`
-          : "Abgebrochen. Es wurde nichts gespeichert.",
-        "warn",
-      );
-      return;
-    }
-    if (saved === 0) {
-      void busyWindow.end();
-      note("Alle Kacheln sind leer. Es wurde nichts gespeichert.", "warn");
-      return;
-    }
-    busyWindow.cancellable(false);
-    busyWindow.progress(done, list.length);
-    busyWindow.text("Wird gespeichert…");
-    const n = saved.toLocaleString("de-DE");
-    const empty = list.length - saved;
-    const skipped = empty > 0 ? `, ${empty.toLocaleString("de-DE")} leere übersprungen` : "";
-    const secs = `${de((performance.now() - t0) / 1000)} s`;
-    if (writeZip) {
-      await writeZip(zip(zipped));
-      note(`${n} SVG-Kacheln als ZIP-Datei gespeichert${skipped}: ${de(bytes / MB, 2)} MB · ${secs}`);
-    } else if (folder) {
-      note(`${n} SVG-Kacheln im Ordner „${folder.name}“ gespeichert${skipped}: ${de(bytes / MB, 2)} MB · ${secs}`);
-    } else {
-      download(zip(zipped), `${base}_Kacheln.zip`);
-      note(`${n} SVG-Kacheln als ZIP-Datei gespeichert (kein Ordner-Dialog verfügbar)${skipped}: ${de(bytes / MB, 2)} MB · ${secs}`);
-    }
-    void busyWindow.end();
-    if (largest && saved > 1)
-      note(`Größte Kachel ${largest.name}: ${de(largest.size / MB, 2)} MB · ${largest.elements.toLocaleString("de-DE")} Elemente`, "muted");
-    if (largest) sizeWarning(largest.size, { name: largest.name, only: saved === 1 });
-    unsupportedNote(unsupported);
-  } catch (e) {
-    void busyWindow.end();
-    status.textContent = `Kachel-Export fehlgeschlagen: ${String(e)}`;
-  } finally {
-    busy = false;
-    updateButtons();
-  }
-}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
-import { exportPdf } from "./pdf";
-import { exportSvg } from "./index";
-import { TiledPdfExport } from "./tiledpdf";
-import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid } from "./tilegrid";
+import { exportPdf } from "./pdf/export";
+import { exportSvg } from "./svg/export";
+import { TiledPdfExport } from "./pdf/tiled";
+import { computeTileGrid, DEFAULT_TILE_SETTINGS, tiles, type TileGrid } from "../clip/tilegrid";
 import { apply, invert, type Matrix } from "./geometry";
 import { UNITS_PER_MM } from "./ir";
 

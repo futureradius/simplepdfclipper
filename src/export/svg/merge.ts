@@ -11,8 +11,8 @@
 // In every mode, filled paths only merge if they do not overlap members of the
 // group: overlapping subpaths in one path can cancel out (fill-rule holes).
 
-import { overlaps, type Rect } from "./geometry";
-import type { Item, PathItem, TextItem } from "./ir";
+import { overlaps, type Rect } from "../geometry";
+import type { Item, PathItem, TextItem } from "../ir";
 
 export type MergeMode = "exact" | "balanced" | "max";
 

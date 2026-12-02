@@ -4,11 +4,11 @@
 
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
-import { exportSvg } from "./index";
-import { collect, collectAll } from "./collect";
-import { exportClipPdf } from "./stitchpdf";
-import { TiledPdfExport } from "./tiledpdf";
-import { clipSize, suggestLayout, type Region } from "./regions";
+import { exportSvg } from "./svg/export";
+import { collect, collectAll } from "./svg/collect";
+import { exportClipPdf } from "./pdf/stitch";
+import { TiledPdfExport } from "./pdf/tiled";
+import { clipSize, suggestLayout, type Region } from "../clip/regions";
 import { UNITS_PER_MM } from "./ir";
 import { diffShare, pathPoints, render } from "../testing/pdfcheck";
 

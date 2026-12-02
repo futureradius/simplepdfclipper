@@ -4,7 +4,9 @@
 import { test, expect } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { exportSvg, type ClipMm, type MergeMode } from "../src/export/index";
+import { exportSvg } from "../src/export/svg/export";
+import type { ClipMm } from "../src/clip/regions";
+import type { MergeMode } from "../src/export/svg/merge";
 
 const PLAN = "samples/test-plan.pdf";
 const PX_PER_MM = 3;

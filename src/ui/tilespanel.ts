@@ -6,7 +6,7 @@
 // leads and keeps its value when the Clip changes; the other one shows the result
 // (styled as "derived") and becomes the leading one as soon as it is edited.
 
-import type { ClipMm } from "../export/index";
+import type { ClipMm } from "../clip/regions";
 import {
   computeTileGrid,
   MANY_SHEETS,
@@ -16,10 +16,9 @@ import {
   type PaperFormat,
   type TileGrid,
   type TileSettings,
-} from "../export/tilegrid";
+} from "../clip/tilegrid";
+import { $, de } from "./dom";
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const de = (v: number, digits = 1) => v.toLocaleString("de-DE", { maximumFractionDigits: digits });
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
 
 interface AxisFields {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overlapsInLayout, setRect, stretchRegions, type Region } from "../export/regions";
+import { overlapsInLayout, setRect, stretchRegions, type Region } from "../clip/regions";
 import {
   CLIP_PRESET_NAMES,
   clipPresetsFromJson,

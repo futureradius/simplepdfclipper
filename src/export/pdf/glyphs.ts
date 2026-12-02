@@ -8,8 +8,8 @@
 // kept glyphs crossing the edge.
 
 import type * as MuPDF from "mupdf";
-import type { Matrix, Rect } from "./geometry";
-import { GlyphBoxes } from "./glyphbox";
+import type { Matrix, Rect } from "../geometry";
+import { GlyphBoxes } from "../glyphbox";
 
 const inside = (r: Rect, x: number, y: number) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 const within = (outer: Rect, r: Rect) => r.x0 >= outer.x0 && r.y0 >= outer.y0 && r.x1 <= outer.x1 && r.y1 <= outer.y1;

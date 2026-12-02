@@ -17,9 +17,8 @@ import {
 import { PresetMenu } from "./presetmenu";
 import { loadPresets, storeExportSettings, storePresets } from "./storage";
 import type { TilesPanel } from "./tilespanel";
-import type { MergeMode } from "../export/index";
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+import type { MergeMode } from "../export/svg/merge";
+import { $ } from "./dom";
 
 export class PresetsPanel {
   private readonly menu: PresetMenu<Preset, ExportSettings>;

@@ -2,8 +2,8 @@
 // in this browser (ADR 0007, 0015). Storage may be unavailable (e.g. strict privacy settings), so
 // every access is guarded.
 
-import type { ClipMm } from "../export/index";
-import { readRegions, single, type Region } from "../export/regions";
+import type { ClipMm } from "../clip/regions";
+import { readRegions, single, type Region } from "../clip/regions";
 import { readPresetList, sanitizeSettings, type ExportSettings, type Preset } from "./presets";
 import { clipPresetEntries, readClipPresetList, readPlanSize, type ClipPreset, type PlanSize } from "./clippresets";
 

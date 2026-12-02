@@ -5,8 +5,7 @@
 
 import { cleanName, importPresets, nameProblem, type Named, type NameRules } from "./presets";
 import { saveFile } from "./save";
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+import { $ } from "./dom";
 
 /** Dropdown value of the factory entry, and of the "… (geändert)" or "–" entry. */
 const STANDARD_VALUE = "\u0000standard";

@@ -21,7 +21,7 @@ import type {
   TileResult,
   TilesBeginRequest,
 } from "./protocol";
-import type { Tile } from "../export/tilegrid";
+import type { Tile } from "../clip/tilegrid";
 import type { SnapIndex } from "../ui/snap";
 
 export type EngineMode = "worker" | "main-thread";

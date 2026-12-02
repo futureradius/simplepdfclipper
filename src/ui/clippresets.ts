@@ -2,7 +2,7 @@
 // Pure logic, no DOM: a saved Clip is its Regions with their Layout plus the size of the
 // Plan they were made on; on another Plan they are stretched to fit.
 
-import { readRegions, stretchRegions, type Region } from "../export/regions";
+import { readRegions, stretchRegions, type Region } from "../clip/regions";
 import { cleanName, type NameRules } from "./presets";
 
 export interface PlanSize {

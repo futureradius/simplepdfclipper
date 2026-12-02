@@ -1,16 +1,12 @@
 // SVG export entry point: collect -> merge -> serialise.
 
 import type * as MuPDF from "mupdf";
-import { collect, collectAll, type ClipMm, type CollectOptions } from "./collect";
-import type { Collected } from "./ir";
+import { collect, collectAll, type CollectOptions } from "./collect";
+import type { Collected } from "../ir";
 import { mergeItems, type MergeMode } from "./merge";
-import { asRegions, clipBounds, clipSize, type ClipShape, type Region } from "./regions";
-import { toSvg } from "./svg";
-import { UNITS_PER_MM } from "./ir";
-
-export type { ClipMm } from "./collect";
-export type { MergeMode } from "./merge";
-export type { ClipShape, Region } from "./regions";
+import { asRegions, clipBounds, clipSize, type ClipMm, type ClipShape, type Region } from "../../clip/regions";
+import { toSvg } from "./writer";
+import { UNITS_PER_MM } from "../ir";
 
 export interface SvgExportOptions extends Omit<CollectOptions, "clip" | "region"> {
   /** The Clip: a rectangle, or Regions with their Layout (ADR 0016). */

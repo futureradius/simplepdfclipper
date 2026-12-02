@@ -1,8 +1,8 @@
 // Serialises merged groups as a compact SVG (ADR 0011). No CSS: shared styles
 // are inherited attributes on <g>, which every SVG renderer understands.
 
-import { invert, type Matrix } from "./geometry";
-import { Op, UNITS_PER_MM, type ClipDef, type ImageItem, type PathData, type PathItem, type PatternDef, type TextItem } from "./ir";
+import { invert, type Matrix } from "../geometry";
+import { Op, UNITS_PER_MM, type ClipDef, type ImageItem, type PathData, type PathItem, type PatternDef, type TextItem } from "../ir";
 import type { Group } from "./merge";
 import { encodePath, PathEncoder } from "./pathdata";
 import { compactStrokes } from "./strokes";

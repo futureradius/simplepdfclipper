@@ -3,8 +3,8 @@ import { encodePath, parseGlyphPath } from "./pathdata";
 import { familyOf, fontStyleFor } from "./fonts";
 import { mergeItems } from "./merge";
 import { splitAtWhitespace } from "./collect";
-import { Op, type PathItem, type TextItem } from "./ir";
-import type { Rect } from "./geometry";
+import { Op, type PathItem, type TextItem } from "../ir";
+import type { Rect } from "../geometry";
 
 describe("encodePath", () => {
   it("uses relative h/v commands and rounds to whole units", () => {

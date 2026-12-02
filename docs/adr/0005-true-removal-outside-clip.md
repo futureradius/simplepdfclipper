@@ -32,7 +32,7 @@ little are acceptable.
 (Until #35.) The file still contains the invisible remainder of crossing lines and shapes. That
 reveals at most their extent, not readable schedule content. Accepted.
 
-## Implementation (2026-11-03, `src/export/pdf.ts`)
+## Implementation (2026-11-03, `src/export/pdf/export.ts`)
 
 1. A fresh copy of the Plan file is opened (the view is not touched).
 2. Four redaction annotations cover everything outside the Clip (bands above,
@@ -54,7 +54,7 @@ Pitfall found by the pixel test: matrix numbers written with 4 decimals (scale
 2.8092 instead of 2.80923…) shifted content 14 m from the origin by 0.14 mm. Matrix
 numbers are now written with 12 significant digits.
 
-Tests (`src/export/pdf.test.ts`, e2e): exported page vs. original area < 0.1 %
+Tests (`src/export/pdf/export.test.ts`, e2e): exported page vs. original area < 0.1 %
 differing pixels at 3 px/mm; text outside (the Plan title) absent from the page text
 and from the decompressed file; Clip > 5,080 mm keeps UserUnit and renders
 identically. Test Plan Clip 1188.9 × 600 mm: 0.19 MB (Plan 4.2 MB), ~1 s.
@@ -112,9 +112,9 @@ cut line art; how the PDF side does it is researched in #34. Built in #35: see t
 ## Images cropped in the PDF too (2026-11-24, #22)
 
 After redaction a partly visible image still had its full pixel size, mostly white.
-Now step 1 is followed by a crop pass (`src/export/pdfimagecrop.ts`):
+Now step 1 is followed by a crop pass (`src/export/pdf/imagecrop.ts`):
 
-- The redacted content stream is walked (`src/export/contentstream.ts`: a small
+- The redacted content stream is walked (`src/export/pdf/contentstream.ts`: a small
   tokenizer, `q`/`Q`/`cm` tracking, `Do` followed into Form XObjects) to find where each
   image XObject is drawn. The visible pixels are worked out as in the SVG (Clip + 1 px
   border); an image drawn several times keeps the union of its visible windows.
@@ -135,7 +135,7 @@ Now step 1 is followed by a crop pass (`src/export/pdfimagecrop.ts`):
 The Tiled Export runs the same export again per Tile on the Clip PDF, so every Tile
 holds only its own pixels.
 
-Tests (`src/export/pdfimagecrop.test.ts`, generated A4 scans): a 300 dpi JPEG scan
+Tests (`src/export/pdf/imagecrop.test.ts`, generated A4 scans): a 300 dpi JPEG scan
 cropped to 50 × 60 mm keeps a ~593 × 711 px JPEG, the file is less than ¼ of the scan,
 and the page renders like the original area (< 1 % differing pixels at 3 px/mm); the
 same for a Tile on a Sheet; a Flate scan stays lossless; an image drawn twice; a soft
@@ -169,7 +169,7 @@ units.
   path would overlap differently from the original, so they are painted opaque inside a
   transparency group (a Form XObject with `/Group`) that gets the alpha as a whole.
 
-**PDF** (`src/export/pdfpathcut.ts`): after redaction, the page content and the Form
+**PDF** (`src/export/pdf/pathcut.ts`): after redaction, the page content and the Form
 XObjects it draws are walked with our tokenizer (`contentstream.ts`, now with byte
 offsets), tracking `q`/`Q`/`cm`, `w`, `J`, `M`, `d` and `gs` (`/LW`, `/LC`, `/ML`, `/D`,
 `/CA`, `/ca`, `/BM`, `/SMask`). A path whose control points are all inside is copied
@@ -190,7 +190,7 @@ PDF export now removes content in stages:
 
 1. bands 200 pt away from the Clip: text there, and the line art they cover;
 2. bands at the Clip: image pixels and line art, no text;
-3. the glyphs left near the Clip are listed (`src/export/pdfglyphs.ts`); the outside is
+3. the glyphs left near the Clip are listed (`src/export/pdf/glyphs.ts`); the outside is
    redacted as rectangles that leave out the (shrunk) boxes of the kept glyphs crossing
    the edge; a glyph to remove that reaches outside only under such a kept glyph gets a
    tiny quad of its own on a point no kept glyph covers;

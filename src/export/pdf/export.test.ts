@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { exportPdf } from "./pdf";
-import type { ClipMm } from "./collect";
+import { exportPdf } from "./export";
+import type { ClipMm } from "../../clip/regions";
 
 const PLAN = "samples/test-plan.pdf";
 const PT_TO_MM = 25.4 / 72;

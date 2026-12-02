@@ -42,7 +42,7 @@ fit.
   kept only if they fit.
 - **Same size** means both ratios within 1e-6 of 1: MuPDF keeps page sizes as 32-bit
   floats, so the same Plan reads back a few µm different.
-- **Stretching** (`stretchRegions` in `src/export/regions.ts`, `fitClip` in
+- **Stretching** (`stretchRegions` in `src/clip/regions.ts`, `fitClip` in
   `src/ui/clippresets.ts`): per axis, every Layout edge is mapped once by the factor,
   edges that coincide (touching Regions) to the very same number, so later resizes still
   find the touching chains; a Region's size is the distance between its mapped edges.

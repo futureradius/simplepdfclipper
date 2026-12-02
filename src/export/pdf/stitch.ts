@@ -1,19 +1,19 @@
 // PDF export of a Clip made of several Regions (ADR 0016).
 //
-// Each Region is exported on its own, exactly like a one-Region Clip (pdf.ts: everything
+// Each Region is exported on its own, exactly like a one-Region Clip (export.ts: everything
 // outside it removed, paths cut at its edges, images cropped). The stitched page then
 // draws each Region's page as a Form XObject at its place in the Layout, clipped to the
 // Region so a glyph kept whole at an edge cannot reach into its neighbour. The space
 // between Regions stays empty (transparent).
 
 import type * as MuPDF from "mupdf";
-import type { ClipMm } from "./collect";
+import type { ClipMm } from "../../clip/regions";
 import { pdfNumber as f } from "./contentstream";
-import { exportPdf, type PdfExport } from "./pdf";
-import { asRegions, clipSize, type ClipShape, type Region } from "./regions";
+import { exportPdf, type PdfExport } from "./export";
+import { asRegions, clipSize, type ClipShape, type Region } from "../../clip/regions";
 
 const MM_TO_PT = 72 / 25.4;
-/** PDF page size limit per side in units (as in pdf.ts). */
+/** PDF page size limit per side in units (as in export.ts). */
 const MAX_UNITS = 14400;
 
 export interface ClipPdfOptions {
@@ -39,7 +39,7 @@ export function describeRegions(regions: readonly Region[]): string {
     .join("; ");
 }
 
-/** Exports the Clip as one page; a one-Region Clip goes straight through pdf.ts. */
+/** Exports the Clip as one page; a one-Region Clip goes straight through export.ts. */
 export function exportClipPdf(mupdf: typeof MuPDF, planBytes: Uint8Array, opts: ClipPdfOptions): PdfExport {
   const regions = asRegions(opts.clip);
   if (regions.length === 0) throw new Error("no Region");

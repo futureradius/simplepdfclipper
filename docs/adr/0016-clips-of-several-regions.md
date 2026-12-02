@@ -54,7 +54,7 @@ so the pieces may need to go below or beside each other.
 
 ## Built: Regions on the Plan (2026-11-24, #36)
 
-- **Model:** `src/export/regions.ts`. A Region is its rectangle on the Plan plus `at`,
+- **Model:** `src/clip/regions.ts`. A Region is its rectangle on the Plan plus `at`,
   its top-left corner in the Clip. The Clip reaches from (0, 0) to the far edges of its
   Regions; after a removal the Layout is shifted so it starts at (0, 0) again.
 - **"Plan order"** in the suggested Layout means: stacked, sorted by top edge; side by
@@ -77,7 +77,7 @@ so the pieces may need to go below or beside each other.
   Plan, all are ignored and the Plan starts with one Region. Since #38 they are stretched
   to a Plan of another size instead (ADR 0007).
 - **PDF:** each Region is exported on its own exactly like a one-Region Clip (removal,
-  path cutting, image crop, ADR 0005); `src/export/stitchpdf.ts` then draws each result
+  path cutting, image crop, ADR 0005); `src/export/pdf/stitch.ts` then draws each result
   as a Form XObject at its place, clipped to the Region (a glyph kept whole at an edge
   must not reach into the neighbour). The space between Regions has no content. The
   document properties list every Region (Plan position, size, place in the Clip). Cost:
@@ -94,7 +94,7 @@ so the pieces may need to go below or beside each other.
   same three Regions 4.8 s (one Region 1.2 s).
 - **Tiled Export:** stage 1 is the stitched PDF; Tile properties give the Tile's place
   in the stitched Clip. The Tile grid is drawn on the Plan only for a one-Region Clip.
-- Tests: `src/export/regions.test.ts` (model, minimal fit), `src/export/stitch.test.ts`
+- Tests: `src/clip/regions.test.ts` (model, minimal fit), `src/export/stitch.test.ts`
   (PDF pixel diff per Region, nothing from between the Regions, SVG, empty Tile),
   `e2e/regions.spec.ts` (mouse scheme, list, removal, export, remembering).
 
@@ -115,7 +115,7 @@ so the pieces may need to go below or beside each other.
   render; renders are kept while they hold few pixels (≥ 4, up to 4 × 16 MP). The Tile
   grid is drawn over the Clip. The minimap composes each Region's part of the Plan
   preview at its place.
-- **Dragging** (`moveInLayout` in `src/export/regions.ts`): the target is the Region's
+- **Dragging** (`moveInLayout` in `src/clip/regions.ts`): the target is the Region's
   place at the drag start plus the mouse movement. Snapping first: each axis snaps the
   Region's nearer edge to the other Regions' edges or the Clip's start (0), within 8
   screen px; Alt or the "An Linien einrasten" switch turns it off. Then the Region
@@ -137,7 +137,7 @@ so the pieces may need to go below or beside each other.
   far enough to touch it, and pushes in turn. Shrinking pulls the touching chain back,
   and that may push a Region on the other side of a chain member (the Clip then grows
   that way). Finally the Layout is normalised.
-- Tests: `src/export/regions.test.ts` (each edge growing and shrinking, chains, pushes,
+- Tests: `src/clip/regions.test.ts` (each edge growing and shrinking, chains, pushes,
   chains of pushes, corner resizes, growth past left/top; sliding, stopping, snapping,
   typed places), `e2e/arrange.spec.ts` (switching by button and keys, snapping and
   stopping, arrow keys, `Entf` ignored, growing past the left edge, typed place, PDF with
@@ -168,7 +168,7 @@ dragged around it in "Anordnen".
   selected. Only the numbering changes, never the Plan rectangles or the Layout. A click
   without moving (under 5 px) still selects; a drag ending where it started changes
   nothing. Listeners sit on the window, as the item is moved in the DOM while dragged.
-- Tests: `src/export/regions.test.ts` (above, below, left, right, the closest Region
+- Tests: `src/clip/regions.test.ts` (above, below, left, right, the closest Region
   wherever it sits in the Layout, corner, moving on past a taken place, the fallback;
   reordering), `e2e/arrange.spec.ts` (a header drawn second goes above the body in
   "Anordnen", dragging "Bereich 2" before "Bereich 1", a click still selects, a drag back

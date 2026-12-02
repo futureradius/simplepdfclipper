@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as mupdf from "mupdf";
 import { visiblePixels, windowMatrix } from "./imagecrop";
-import { exportSvg } from "./index";
+import { exportSvg } from "./svg/export";
 import { apply, invert, type Matrix } from "./geometry";
 import { UNITS_PER_MM } from "./ir";
 

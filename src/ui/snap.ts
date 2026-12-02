@@ -1,7 +1,7 @@
 // Snap targets (ADR 0003): horizontal and vertical lines and text edges of the
 // Plan, in mm. Built once in the engine, queried while dragging Clip edges.
 
-import type { ClipMm } from "../export/index";
+import type { ClipMm } from "../clip/regions";
 import type { Handle, Point } from "./clipdrag";
 
 /**

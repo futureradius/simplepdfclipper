@@ -11,8 +11,8 @@
 // are scaled (the overview as a base layer, plus recent sharp renders); once the
 // view rests, the visible area is rendered sharp in one pass by the engine.
 
-import type { ClipMm } from "../export/index";
-import { clipBounds, placed, type Region } from "../export/regions";
+import type { ClipMm } from "../clip/regions";
+import { clipBounds, placed, type Region } from "../clip/regions";
 import { regionAt, type Handle, type Point } from "./clipdrag";
 
 /** A snap line to draw: x (vertical) or y, in view mm. */

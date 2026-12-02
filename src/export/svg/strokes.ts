@@ -11,7 +11,7 @@
 // width, with square caps the cap itself does that. Whichever encoding is smaller
 // is used.
 
-import { Op, type PathData, type StrokeStyle } from "./ir";
+import { Op, type PathData, type StrokeStyle } from "../ir";
 
 interface Sub {
   pts: [number, number][];

@@ -5,7 +5,13 @@
 // corner sits in the Clip (`at`). Regions are only moved in the Clip, never scaled, and
 // never overlap there. The Clip reaches from (0, 0) to the far edges of its Regions.
 
-import type { ClipMm } from "./collect";
+/** An axis-aligned rectangle in mm, on the Plan or in the Clip. */
+export interface ClipMm {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface Region extends ClipMm {
   /** Top-left corner in the Clip (Layout), mm. */
