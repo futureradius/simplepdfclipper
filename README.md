@@ -11,7 +11,7 @@ double-click. No server, no upload, no installation.
 > [`docs/adr/`](docs/adr/) for the design decisions.
 
 > **Name:** this tool and its siblings will be renamed to **Timmerson** once all four
-> have a solid v1. What the suite is for, and why: [ADR 0017](docs/adr/0017-one-suite-named-timmerson.md).
+> have their 1.0 release. What the suite is for, and why: [ADR 0017](docs/adr/0017-one-suite-named-timmerson.md).
 
 ## Using it
 

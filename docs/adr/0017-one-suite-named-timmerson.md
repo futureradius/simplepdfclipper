@@ -34,10 +34,12 @@ written down what the tools are for together, or when the suite is complete.
   does. It is built last, once four working tools exist. The look and controls may grow
   together before that. The tools are not merged into one PDF editor.
 - **Scan** gets text recognition (with an existing engine) and chapter bookmarks as its
-  last steps, after its v1. They are not a tool of their own.
-- **When to rename:** once all four tools have a solid v1. Until then the repositories,
+  last steps, after the v1 of its spec. They are not a tool of their own.
+- **When to rename:** once all four tools have their **1.0 release**. A tool gets its 1.0
+  only when the author finds that it works well and is ready; a "v1" in a spec or plan
+  (such as Compare's 0.1.0) does not count. Until then the repositories,
   files and apps keep their names; anything newly published may use Timmerson.
-- **Complete** means that all four have a solid v1 in use on real work. A fifth tool is
+- **Complete** means that all four have their 1.0 release and are in use on real work. A fifth tool is
   considered only when a job keeps coming up and meets the conditions above.
 
 ## Rejected names
