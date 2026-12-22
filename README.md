@@ -10,6 +10,9 @@ double-click. No server, no upload, no installation.
 > Status: early development. See [`CONTEXT.md`](CONTEXT.md) for the domain and
 > [`docs/adr/`](docs/adr/) for the design decisions.
 
+> **Name:** this tool and its siblings will be renamed to **Timmerson** once all four
+> have a solid v1. What the suite is for, and why: [ADR 0017](docs/adr/0017-one-suite-named-timmerson.md).
+
 ## Using it
 
 1. Get `simplepdfclipper.html` (built as `dist/index.html`).
